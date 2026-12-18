@@ -225,6 +225,16 @@ ggplot(metrics, aes(Sample, ExpressedGenes, fill = Method)) +
   labs(title = "Expressed genes per sample", y = "Genes with count > 0")
 ```
 
+Library size and number of expressed genes
+
+The provided data and kallisto have similar library sizes.
+FeatureCounts has smaller ones.
+Kallisto detects the most expressed genes, the provided data slightly fewer,
+featureCounts the fewest.
+The order of the samples by library size is the same in all methods.
+A likely reason is that featureCounts ignores multi-mapping reads, while kallisto
+shares them between transcripts.
+
 ```{r normalize}
 # putting all 24 samples into a DESeq 
 deseq_object_all <- DESeqDataSetFromMatrix(countData = all_counts,
@@ -261,3 +271,39 @@ ggplot(pca_values, aes(PC1, PC2, color = Status, shape = Method)) +
   ylab(paste0("PC2: ", percent_variance[2], "% variance")) +
   ggtitle("PCA of 24 samples: treatment and method")
 ```
+
+1.How do the samples cluster? 
+
+In the correlation heatmap, the samples group mainly by how their counts were made.
+The 16 provided samples are together in one group. 8 samples from HW3 are in another group,
+where the 4 featureCounts samples are together and the 4 kallisto samples are also together.
+All correlations are high (about 0.96–1), so all samples are very similar.
+
+2.Which factors appear to explain the largest differences between samples?
+
+The method explains the largest differences.
+In the PCA , PC1 separatess the provided samples to the left, kallisto in the middle
+and featureCounts to the right.
+The treatment explains smaller difference because on PC2 the untreated samples are higher
+than the dexamethasone sample.
+
+3.What proportion of variance is explained by PC1 and PC2?
+
+PC1 explains 60% and PC2 explains 14% of the variance.
+Together - 74%
+
+4.Are there any potential outliers?
+
+There are no noticible outliers.
+In the PCA, every sample lies close to the other sample counted by the same method. 
+
+5.How do different quantification methods affect the results?
+
+The method affects the results more than the treatment does.
+The same samples end up in different places in the PCA and featureCounts gives
+fewer counts and fewer expressed genes than the provided data.
+
+6.What  can you conclude about the quality and consistency of the data?
+
+All correlations are high (about 0.96–1).
+The untreated samples are separated from the dexamethasone samples in all three methods.
