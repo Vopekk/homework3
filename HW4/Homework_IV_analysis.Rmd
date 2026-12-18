@@ -1,0 +1,16 @@
+---
+title: "homework4"
+author: "Viltė Kunigauskaitė"
+date: "2026-12-18"
+output: html_document
+---
+
+```{r install, eval=FALSE}
+install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2"))
+BiocManager::install(c("DESeq2", "apeglm"))
+```
+
+```{r libs}
+library(pacman)
+p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap)
+```
