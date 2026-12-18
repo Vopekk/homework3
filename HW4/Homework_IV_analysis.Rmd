@@ -7,12 +7,12 @@ output: html_document
 
 ```{r install, eval=FALSE}
 install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2"))
-BiocManager::install(c("DESeq2", "apeglm", "GEOquery"))
+BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport")
 ```
 
 ```{r libs}
 library(pacman)
-p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery)
+p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport)
 ```
 ```{r load-data}
 # reading the provided count matrix (rows = genes, columns = samples)
@@ -57,9 +57,9 @@ fwrite(sampleinfo, "metadata.csv")
 sampleinfo$SampleName == colnames(counts)
 ```
 
-```{r}
-# reading my own featureCounts results from HW3
-# skip = 1 - skipping the first line, it's a comment #
+```{r featureCounts}
+# reading featureCounts results from HW3
+# skip = 1 - skipping the first line (comment #)
 fc <- fread("data/counts.txt", skip = 1)
 
 # keeping the gene ID column and the 4 sample columns
@@ -68,10 +68,36 @@ fc_counts <- fc[, c(1, 7:10)]
 
 # sample column names are file paths (results/aligned/SRR...sorted.bam)
 # basename() - keeping only the file name
-# sub() - deleting ".sorted.bam", so only SRR... is left
+# sub() - deleting ".sorted.bam",only SRR left
 # [-1] - all columns except the first one (gene ID)
 colnames(fc_counts)[-1] <- sub(".sorted.bam", "", basename(colnames(fc_counts)[-1]))
 
 # checking the column names
-colnames(fc_counts)
+#colnames(fc_counts)
+```
+```{r kallisto}
+# names of 4 samples
+own_samples <- c("SRR1039508", "SRR1039512", "SRR1039518", "SRR1039517")
+# path to each sample's kallisto file
+kallisto_files <- file.path("data/kallisto", own_samples, "abundance.tsv")
+# naming the paths by sample
+names(kallisto_files) <- own_samples
+
+# transcript names from the first file (same in all 4)
+target_ids <- fread(kallisto_files[1])$target_id
+# transcript -> gene table
+tx2gene <- data.table(
+  # full transcript name
+  transcript = target_ids,
+  # gene ID = 2nd part of the name (cut at "|")
+  gene = tstrsplit(target_ids, "|", fixed = TRUE)[[2]]
+)
+
+# adding transcript counts together for each gene (dropInfReps = TRUE - skipping bootstrap data)
+kallisto_genes <- tximport(kallisto_files, type = "kallisto", tx2gene = tx2gene, dropInfReps = TRUE)
+
+# keeping only the counts (rows = genes, columns = samples)
+kallisto_counts <- kallisto_genes$counts
+# checking the size 
+dim(kallisto_counts)
 ```
