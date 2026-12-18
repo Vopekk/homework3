@@ -225,24 +225,42 @@ ggplot(metrics, aes(Sample, ExpressedGenes, fill = Method)) +
   labs(title = "Expressed genes per sample", y = "Genes with count > 0")
 ```
 
-```{r normalizing}
+```{r normalize}
 # putting all 24 samples into a DESeq 
-dds_all <- DESeqDataSetFromMatrix(countData = all_counts,
-                                  colData = sampleinfo_all,
-                                  design = ~ 1)
+deseq_object_all <- DESeqDataSetFromMatrix(countData = all_counts,
+                                           colData = sampleinfo_all,
+                                           design = ~ 1)
 
-# making the counts comparable between samples
-vsd_all <- vst(dds_all)
+# variance stabilizing transformation
+vst_all <- vst(deseq_object_all)
 ```
 
-```{r correlation}
+```{r correlation, fig.width=10, fig.height=8}
 # correlation between every pair of samples
-vsd_cor <- cor(assay(vsd_all))
+sample_correlation <- cor(assay(vst_all))
 
-# colors on the side of the heatmap: method, treatment, donor
-annot <- as.data.frame(sampleinfo_all[, .(Method, Status, Donor)])
-rownames(annot) <- sampleinfo_all$Sample
+#heatmap method, treatment, donor
+heatmap_annotation <- as.data.frame(sampleinfo_all[, .(Method, Status, Donor)])
+rownames(heatmap_annotation) <- sampleinfo_all$Sample
 
-pheatmap(vsd_cor, annotation_col = annot,
-         main = "Sample-to-sample correlation ")
+# show_colnames 
+pheatmap(sample_correlation, annotation_col = heatmap_annotation,
+         show_colnames = FALSE, fontsize_row = 8,
+         main = "Sample-to-sample correlation")
+```
+
+```{r pca, fig.width=8, fig.height=6}
+# PCA values of each sample
+pca_values <- plotPCA(vst_all, intgroup = c("Method", "Status"), returnData = TRUE)
+
+# % of variance explained by each PC
+percent_variance <- round(100 * attr(pca_values, "percentVar"))
+
+# color - treatment, shape - method
+ggplot(pca_values, aes(PC1, PC2, color = Status, shape = Method)) +
+  geom_point(size = 3) +
+  theme_bw() +
+  xlab(paste0("PC1: ", percent_variance[1], "% variance")) +
+  ylab(paste0("PC2: ", percent_variance[2], "% variance")) +
+  ggtitle("PCA of 24 samples: treatment and method")
 ```
