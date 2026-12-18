@@ -1,6 +1,6 @@
 ---
-title: "homework4"
-author: "----"
+title: "Homework. Part IV. Differential gene expression and functional analysis"
+author: "Viltė Kunigauskaitė"
 date: "2026-12-18"
 output: html_document
 ---
@@ -12,7 +12,7 @@ BiocManager::install(c("DESeq2", "apeglm", "GEOquery"))
 
 ```{r libs}
 library(pacman)
-p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap)
+p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap. GEOquery)
 ```
 ```{r load-data}
 countdata <- fread("data/DEG_data_lung_V3.tsv")
@@ -22,12 +22,17 @@ counts <- countdata[, 2:ncol(countdata)] %>% as.matrix()
 rownames(counts) <- as.character(countdata$gene)
 
 ```
+
 ```{r metadata-geo}
-library(GEOquery)
+geo_dataset <- getGEO("GSE52778", GSEMatrix = TRUE)[[1]]
+geo_sample_info <- pData(geo_dataset)                      
+```
 
-geo_dataset <- getGEO("GSE52778", GSEMatrix = TRUE)[[1]]   
-geo_sample_info <- pData(geo_dataset)                     
-
-colnames(geo_sample_info)                                
-geo_sample_info[, c("title", "geo_accession")]
+```{r metadata}
+sampleinfo <- data.table(
+  SampleName = geo_sample_info$geo_accession,
+  Donor      = sub("_.*", "", geo_sample_info$title),
+  Status     = geo_sample_info$`treatment:ch1`
+)
+sampleinfo
 ```
