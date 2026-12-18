@@ -140,3 +140,18 @@ kallisto_matrix <- kallisto_counts[kallisto_has_entrez, ]
 kallisto_matrix <- rowsum(kallisto_matrix, group = kallisto_entrez[kallisto_has_entrez])
 dim(kallisto_matrix)
 ```
+```{r merge, message=FALSE}
+# genes from provided, featureCounts, kallisto
+common_genes <- intersect(rownames(counts), rownames(fc_matrix))
+common_genes <- intersect(common_genes, rownames(kallisto_matrix))
+
+# adding the method name to sample names (SRR..._featureCounts, SRR..._kallisto)
+colnames(fc_matrix) <- paste0(colnames(fc_matrix), "_featureCounts")
+colnames(kallisto_matrix) <- paste0(colnames(kallisto_matrix), "_kallisto")
+
+# putting the three tables by side,  only the common genes
+all_counts <- cbind(counts[common_genes, ],
+                    fc_matrix[common_genes, ],
+                    round(kallisto_matrix[common_genes, ]))
+dim(all_counts)
+```
