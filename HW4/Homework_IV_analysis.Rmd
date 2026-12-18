@@ -1,16 +1,33 @@
 ---
 title: "homework4"
-author: "Viltė Kunigauskaitė"
+author: "----"
 date: "2026-12-18"
 output: html_document
 ---
 
 ```{r install, eval=FALSE}
 install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2"))
-BiocManager::install(c("DESeq2", "apeglm"))
+BiocManager::install(c("DESeq2", "apeglm", "GEOquery"))
 ```
 
 ```{r libs}
 library(pacman)
 p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap)
+```
+```{r load-data}
+countdata <- fread("data/DEG_data_lung_V3.tsv")
+dim(countdata)
+
+counts <- countdata[, 2:ncol(countdata)] %>% as.matrix()
+rownames(counts) <- as.character(countdata$gene)
+
+```
+```{r metadata-geo}
+library(GEOquery)
+
+geo_dataset <- getGEO("GSE52778", GSEMatrix = TRUE)[[1]]   
+geo_sample_info <- pData(geo_dataset)                     
+
+colnames(geo_sample_info)                                
+geo_sample_info[, c("title", "geo_accession")]
 ```
