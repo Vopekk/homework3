@@ -56,3 +56,22 @@ fwrite(sampleinfo, "metadata.csv")
 # checking if metadata rows are in the same order as count matrix columns
 sampleinfo$SampleName == colnames(counts)
 ```
+
+```{r}
+# reading my own featureCounts results from HW3
+# skip = 1 - skipping the first line, it's a comment #
+fc <- fread("data/counts.txt", skip = 1)
+
+# keeping the gene ID column and the 4 sample columns
+# columns 2-6 (Chr, Start, End, Strand, Length) are not counts, so dropping them
+fc_counts <- fc[, c(1, 7:10)]
+
+# sample column names are file paths (results/aligned/SRR...sorted.bam)
+# basename() - keeping only the file name
+# sub() - deleting ".sorted.bam", so only SRR... is left
+# [-1] - all columns except the first one (gene ID)
+colnames(fc_counts)[-1] <- sub(".sorted.bam", "", basename(colnames(fc_counts)[-1]))
+
+# checking the column names
+colnames(fc_counts)
+```
