@@ -7,7 +7,7 @@ output: html_document
 
 ```{r install, eval=FALSE}
 install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2"))
-BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db")
+BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db"))
 ```
 
 ```{r libs}
@@ -140,6 +140,7 @@ kallisto_matrix <- kallisto_counts[kallisto_has_entrez, ]
 kallisto_matrix <- rowsum(kallisto_matrix, group = kallisto_entrez[kallisto_has_entrez])
 dim(kallisto_matrix)
 ```
+
 ```{r merge, message=FALSE}
 # genes from provided, featureCounts, kallisto
 common_genes <- intersect(rownames(counts), rownames(fc_matrix))
@@ -154,4 +155,94 @@ all_counts <- cbind(counts[common_genes, ],
                     fc_matrix[common_genes, ],
                     round(kallisto_matrix[common_genes, ]))
 dim(all_counts)
+```
+```{r metadata-all}
+#provided samples
+meta_provided <- data.table(
+  Sample = sampleinfo$SampleName,
+  Donor  = sampleinfo$Donor,
+  Status = sampleinfo$Status,
+  Method = "provided"
+)
+
+# samples and their matching GEO samples
+my_samples <- data.table(
+  SRR    = c("SRR1039508", "SRR1039512", "SRR1039518", "SRR1039517"),
+  GSM    = c("GSM1275862", "GSM1275866", "GSM1275872", "GSM1275871"),
+  Donor  = c("N61311", "N052611", "N080611", "N080611"),
+  Status = c("Untreated", "Untreated", "Albuterol", "Dexamethasone")
+)
+
+# samples quantified with featureCounts
+meta_featurecounts <- data.table(
+  Sample = paste0(my_samples$SRR, "_featureCounts"),
+  Donor  = my_samples$Donor,
+  Status = my_samples$Status,
+  Method = "featureCounts"
+)
+
+# 4.samples quantified with kallisto
+meta_kallisto <- data.table(
+  Sample = paste0(my_samples$SRR, "_kallisto"),
+  Donor  = my_samples$Donor,
+  Status = my_samples$Status,
+  Method = "kallisto"
+)
+
+#putting the three tables under each other 
+sampleinfo_all <- rbind(meta_provided, meta_featurecounts, meta_kallisto)
+
+# checking that the rows are in the same order as the columns of all_counts
+stopifnot(all(sampleinfo_all$Sample == colnames(all_counts)))
+sampleinfo_all
+```
+
+```{r metrics}
+# library size = total counts of a sample
+#expressed genes = genes with at least 1 count
+metrics <- data.table(Sample         = colnames(all_counts),
+                      LibrarySize    = colSums(all_counts),
+                      ExpressedGenes = colSums(all_counts > 0))
+
+# adding the method - provided, featureCounts, kallisto
+metrics$Method <- sampleinfo_all$Method
+metrics
+
+# plot 1.
+#library size
+ggplot(metrics, aes(Sample, LibrarySize, fill = Method)) +
+  geom_col() +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+  labs(title = "Library size per sample", y = "Total counts (common genes)")
+
+# plot 2.
+#number of expressed genes
+ggplot(metrics, aes(Sample, ExpressedGenes, fill = Method)) +
+  geom_col() +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 90, hjust = 1)) +
+  labs(title = "Expressed genes per sample", y = "Genes with count > 0")
+```
+
+```{r normalizing}
+# putting all 24 samples into a DESeq 
+dds_all <- DESeqDataSetFromMatrix(countData = all_counts,
+                                  colData = sampleinfo_all,
+                                  design = ~ 1)
+
+# making the counts comparable between samples
+vsd_all <- vst(dds_all)
+```
+
+```{r correlation}
+# correlation between every pair of samples
+vsd_cor <- cor(assay(vsd_all))
+
+# colors on the side of the heatmap: method, treatment, donor
+annot <- as.data.frame(sampleinfo_all[, .(Method, Status, Donor)])
+rownames(annot) <- sampleinfo_all$Sample
+
+pheatmap(vsd_cor, annotation_col = annot,
+         main = "Sample-to-sample correlation ")
 ```
