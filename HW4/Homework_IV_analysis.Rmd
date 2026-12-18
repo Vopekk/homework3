@@ -7,12 +7,12 @@ output: html_document
 
 ```{r install, eval=FALSE}
 install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2"))
-BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport")
+BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db")
 ```
 
 ```{r libs}
 library(pacman)
-p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport)
+p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport, org.Hs.eg.db)
 ```
 ```{r load-data}
 # reading the provided count matrix (rows = genes, columns = samples)
@@ -57,7 +57,7 @@ fwrite(sampleinfo, "metadata.csv")
 sampleinfo$SampleName == colnames(counts)
 ```
 
-```{r featureCounts}
+```{r featureCounts, message=FALSE}
 # reading featureCounts results from HW3
 # skip = 1 - skipping the first line (comment #)
 fc <- fread("data/counts.txt", skip = 1)
@@ -75,7 +75,7 @@ colnames(fc_counts)[-1] <- sub(".sorted.bam", "", basename(colnames(fc_counts)[-
 # checking the column names
 #colnames(fc_counts)
 ```
-```{r kallisto}
+```{r kallisto, message=FALSE}
 # names of 4 samples
 own_samples <- c("SRR1039508", "SRR1039512", "SRR1039518", "SRR1039517")
 # path to each sample's kallisto file
@@ -100,4 +100,43 @@ kallisto_genes <- tximport(kallisto_files, type = "kallisto", tx2gene = tx2gene,
 kallisto_counts <- kallisto_genes$counts
 # checking the size 
 dim(kallisto_counts)
+```
+
+```{r fc-entrez, message=FALSE}
+# removing version from Ensembl IDs (ENSG00000290825.2 - ENSG00000290825)
+fc_ensembl <- tstrsplit(fc_counts$Geneid, ".", fixed = TRUE)[[1]]
+
+# converting Ensembl IDs to Entrez IDs 
+fc_entrez <- mapIds(org.Hs.eg.db, keys = fc_ensembl, keytype = "ENSEMBL",
+                    column = "ENTREZID", multiVals = "first")
+
+# counts only as matrix
+fc_matrix <- as.matrix(fc_counts[, -1])
+
+# checking which genes have an Entrez ID 
+has_entrez <- !is.na(fc_entrez)
+# keeping only the genes that have an Entrez ID
+fc_matrix <- fc_matrix[has_entrez, ]
+
+# adding together rows with the same Entrez ID
+fc_matrix <- rowsum(fc_matrix, group = fc_entrez[has_entrez])
+dim(fc_matrix)
+```
+
+```{r kallisto-entrez, message=FALSE}
+# removing version from Ensembl IDs 
+kallisto_ensembl <- tstrsplit(rownames(kallisto_counts), ".", fixed = TRUE)[[1]]
+
+# converting Ensembl IDs to Entrez IDs
+kallisto_entrez <- mapIds(org.Hs.eg.db, keys = kallisto_ensembl, keytype = "ENSEMBL",
+                          column = "ENTREZID", multiVals = "first")
+
+# checking which genes have an Entrez ID
+kallisto_has_entrez <- !is.na(kallisto_entrez)
+# keeping only the genes that have an Entrez ID
+kallisto_matrix <- kallisto_counts[kallisto_has_entrez, ]
+
+# adding together rows with the same Entrez ID
+kallisto_matrix <- rowsum(kallisto_matrix, group = kallisto_entrez[kallisto_has_entrez])
+dim(kallisto_matrix)
 ```
