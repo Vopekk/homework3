@@ -12,27 +12,47 @@ BiocManager::install(c("DESeq2", "apeglm", "GEOquery"))
 
 ```{r libs}
 library(pacman)
-p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap. GEOquery)
+p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery)
 ```
 ```{r load-data}
+# reading the provided count matrix (rows = genes, columns = samples)
 countdata <- fread("data/DEG_data_lung_V3.tsv")
 dim(countdata)
 
+# keeping only the numbers (dropping the gene ID column) and making a matrix
+#  2:ncol(countdata) - from column 2 to the last column, empty before , - take all rows
+# %>% the pipe
 counts <- countdata[, 2:ncol(countdata)] %>% as.matrix()
+# using the gene IDs as row names
 rownames(counts) <- as.character(countdata$gene)
 
 ```
 
-```{r metadata-geo}
+```{r metadata}
+# downloading sample descriptions from GEO
+# [[1]] - taking first item on the list
 geo_dataset <- getGEO("GSE52778", GSEMatrix = TRUE)[[1]]
-geo_sample_info <- pData(geo_dataset)                      
+# taking the table of sample descriptions
+geo_sample_info <- pData(geo_dataset)
+# metadata table (sample ID, donor and treatment)
+#
+sampleinfo <- data.table(
+  SampleName = geo_sample_info$geo_accession, 
+  # sub - find a piece of the text and replace
+  # *-.* - find first _ and everything after it
+  # "*" - repeated any number if times
+  # put inside nothing
+  # result: "N61311_Dex" -> "N61211"
+  Donor      = sub("_.*", "", geo_sample_info$title), 
+  Status     = geo_sample_info$`treatment:ch1` 
+)
+# printing metadata table
+sampleinfo
+# saving metadate table
+fwrite(sampleinfo, "metadata.csv")
 ```
 
-```{r metadata}
-sampleinfo <- data.table(
-  SampleName = geo_sample_info$geo_accession,
-  Donor      = sub("_.*", "", geo_sample_info$title),
-  Status     = geo_sample_info$`treatment:ch1`
-)
-sampleinfo
+```{r}
+# checking if metadata rows are in the same order as count matrix columns
+sampleinfo$SampleName == colnames(counts)
 ```
