@@ -479,6 +479,8 @@ length(upregulated_genes)
 length(downregulated_genes)
 length(background_genes)
 ```
+ORA gene selection and background
+I used the same DEGs as in part 2: adjusted p-value below 0.05 and at least a 2-fold change. That is 439 up and 353 down genes. As the background I used all 19,305 genes that DESeq2 tested, because only these genes could have become DEGs.
 
 ```{r ora-go, message=FALSE}
 # running  enrichment for upregulated genes
@@ -536,3 +538,9 @@ upsetplot(ora_down, n = 5) + ggtitle("Downregulated genes")
 
 Each bar shows how many genes are shared by the processes joined by the dots. The top processes share many of the same genes, so they are really just a few groups. Up genes: extracellular matrix and cell movement. Down genes: nervous system development
 
+
+```{r save-ora-tables}
+
+fwrite(as.data.frame(ora_up), "results/ORA_GO_BP_upregulated.csv")
+fwrite(as.data.frame(ora_down), "results/ORA_GO_BP_downregulated.csv")
+```
