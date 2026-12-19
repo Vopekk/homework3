@@ -571,5 +571,14 @@ length(ranked_genes)
 
 I ranked all genes by the DESeq2 statistic. It uses both the size of the change and how sure we are about it, so a big but unreliable change does not end up at the top. GSEA uses all genes, so I do not need to pick DEGs.
 
+```{r hallmark-sets}
+# getting human Hallmark gene sets from MSigDB
+hallmark_sets <- msigdbr(species = "Homo sapiens", collection = "H")
 
+# looking at the first rows
+head(hallmark_sets)
+
+# looking at the column names
+colnames(hallmark_sets)
+```
 
