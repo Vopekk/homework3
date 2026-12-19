@@ -8,13 +8,13 @@ output: html_document
 **1 PART**
 
 ```{r install, eval=FALSE}
-install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2"))
-BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db", "apeglm", "EnhancedVolcano"))
+install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2", "msigdbr"))
+BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db", "apeglm", "EnhancedVolcano", "clusterProfiler", "enrichplot"))
 ```I
 
 ```{r libs}
 library(pacman)
-p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport, org.Hs.eg.db, apeglm, EnhancedVolcano)
+p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport, org.Hs.eg.db, apeglm, EnhancedVolcano, clusterProfiler, enrichplot, msigdbr)
 ```
 ```{r load-data}
 # reading the provided count matrix (rows = genes, columns = samples)
@@ -462,4 +462,54 @@ Only one cell type and one time point.
 ```{r save-deg-table}
 # saving the differential expression table
 fwrite(dex_table, "results/DEG_dexamethasone_vs_untreated.csv")
+```
+
+**3 PART**
+
+```{r ora-gene-lists}
+# Entrez IDs of the upregulated genes
+upregulated_genes <- upregulated$rn
+
+# Entrez IDs of the downregulated genes
+downregulated_genes <- downregulated$rn
+
+background_genes <- dex_table[!is.na(padj), rn]
+
+length(upregulated_genes)
+length(downregulated_genes)
+length(background_genes)
+```
+
+```{r ora-go, message=FALSE}
+# running  enrichment for upregulated genes
+ora_up <- enrichGO(gene = upregulated_genes,       # genes to test
+                   universe = background_genes,    # all tested genes
+                   OrgDb = org.Hs.eg.db,           # human annotation
+                   keyType = "ENTREZID",           # IDs are Entrez
+                   ont = "BP",                     # Biological Process
+                   pAdjustMethod = "BH",           # adjusting p-values
+                   pvalueCutoff = 0.05,            # adjusted p-value cutoff
+                   readable = TRUE)                # showing gene names
+
+# running the same for downregulated genes
+ora_down <- enrichGO(gene = downregulated_genes,
+                     universe = background_genes,
+                     OrgDb = org.Hs.eg.db,
+                     keyType = "ENTREZID",
+                     ont = "BP",
+                     pAdjustMethod = "BH",
+                     pvalueCutoff = 0.05,
+                     readable = TRUE)
+
+# counting enriched terms for upregulated genes
+nrow(as.data.frame(ora_up))
+
+# counting enriched terms for downregulated genes
+nrow(as.data.frame(ora_down))
+
+# looking at the top 5 terms for upregulated genes
+head(as.data.frame(ora_up)[, c("Description", "Count", "p.adjust")], 5)
+
+# looking at the top 5 terms for downregulated genes
+head(as.data.frame(ora_down)[, c("Description", "Count", "p.adjust")], 5)
 ```
