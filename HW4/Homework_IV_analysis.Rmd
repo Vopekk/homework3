@@ -582,3 +582,22 @@ head(hallmark_sets)
 colnames(hallmark_sets)
 ```
 
+```{r gsea-run, message=FALSE}
+# taking gene set names and Entrez IDs from Hallmark sets
+hallmark_term2gene <- as.data.frame(hallmark_sets[, c("gs_name", "ncbi_gene")])
+
+# fixing the random seed so the result repeats
+set.seed(123)
+
+# running GSEA on the ranked genes with Hallmark sets
+gsea_hallmark <- GSEA(geneList = ranked_genes,        # all genes, ranked
+                      TERM2GENE = hallmark_term2gene, # gene sets
+                      pvalueCutoff = 0.05,            # adjusted p-value cutoff
+                      pAdjustMethod = "BH")           # adjusting p-values
+
+# counting significant gene sets
+nrow(as.data.frame(gsea_hallmark))
+
+as.data.frame(gsea_hallmark)[, c("ID", "NES", "p.adjust")]
+```
+
