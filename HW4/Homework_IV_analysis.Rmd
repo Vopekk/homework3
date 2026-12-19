@@ -7,12 +7,12 @@ output: html_document
 
 ```{r install, eval=FALSE}
 install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2"))
-BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db", "apeglm"))
+BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db", "apeglm", "EnhancedVolcano"))
 ```I
 
 ```{r libs}
 library(pacman)
-p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport, org.Hs.eg.db, apeglm)
+p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport, org.Hs.eg.db, apeglm, EnhancedVolcano)
 ```
 ```{r load-data}
 # reading the provided count matrix (rows = genes, columns = samples)
@@ -355,4 +355,25 @@ ggplot(dex_table, aes(log2FoldChange)) +
   theme_bw() +
   labs(title = "Distribution of log2 fold changes: dexamethasone vs untreated",
        x = "log2 fold change", y = "Number of genes")
+```
+
+```{r gene-names, message=FALSE}
+#for each Entrez ID find the gene name
+dex_table$gene_name <- unname(mapIds(org.Hs.eg.db,
+                                     keys = dex_table$rn,# the IDs we have (Entrez)
+                                     keytype = "ENTREZID",# what kind of IDs they are
+                                     column = "SYMBOL",       
+                                     multiVals = "first"))# if there are several names, take the first
+```
+
+```{r volcano, fig.width=9, fig.height=7, warning=FALSE}
+# volcano plot, each dot is a gene
+EnhancedVolcano(dex_table,                         
+                lab = dex_table$gene_name,         
+                x = "log2FoldChange",              
+                y = "padj",                       
+                pCutoff = 0.05,                    
+                FCcutoff = 1,                      
+                title = "Dexamethasone vs untreated",
+                subtitle = "DESeq2, cutoffs: padj < 0.05 and |log2 fold change| > 1")
 ```
