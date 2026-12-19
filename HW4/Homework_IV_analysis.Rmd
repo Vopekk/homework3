@@ -9,8 +9,8 @@ output: html_document
 
 ```{r install, eval=FALSE}
 install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2", "msigdbr", "ggridges", "ggupset"))
-BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db", "apeglm", "EnhancedVolcano", "clusterProfiler", "enrichplot"))
-```I
+BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db", "EnhancedVolcano", "clusterProfiler", "enrichplot"))
+```
 
 ```{r libs}
 library(pacman)
@@ -44,7 +44,7 @@ sampleinfo <- data.table(
   # *-.* - find first _ and everything after it
   # "*" - repeated any number if times
   # put inside nothing
-  # result: "N61311_Dex" -> "N61211"
+  # result: "N61211_Dex" -> "N61211"
   Donor      = sub("_.*", "", geo_sample_info$title), 
   Status     = geo_sample_info$`treatment:ch1` 
 )
@@ -227,7 +227,7 @@ ggplot(metrics, aes(Sample, ExpressedGenes, fill = Method)) +
   labs(title = "Expressed genes per sample", y = "Genes with count > 0")
 ```
 
-Library size and number of expressed genes
+**Library size and number of expressed genes**
 
 The provided data and kallisto have similar library sizes.
 FeatureCounts has smaller ones.
@@ -274,14 +274,14 @@ ggplot(pca_values, aes(PC1, PC2, color = Status, shape = Method)) +
   ggtitle("PCA of 24 samples: treatment and method")
 ```
 
-1.How do the samples cluster? 
+**1.How do the samples cluster?**
 
 In the correlation heatmap, the samples group mainly by how their counts were made.
 The 16 provided samples are together in one group. 8 samples from HW3 are in another group,
 where the 4 featureCounts samples are together and the 4 kallisto samples are also together.
 All correlations are high (about 0.96–1), so all samples are very similar.
 
-2.Which factors appear to explain the largest differences between samples?
+**2.Which factors appear to explain the largest differences between samples?**
 
 The method explains the largest differences.
 In the PCA , PC1 separatess the provided samples to the left, kallisto in the middle
@@ -289,23 +289,23 @@ and featureCounts to the right.
 The treatment explains smaller difference because on PC2 the untreated samples are higher
 than the dexamethasone sample.
 
-3.What proportion of variance is explained by PC1 and PC2?
+**3.What proportion of variance is explained by PC1 and PC2?**
 
 PC1 explains 60% and PC2 explains 14% of the variance.
 Together - 74%
 
-4.Are there any potential outliers?
+**4.Are there any potential outliers?**
 
 There are no noticible outliers.
 In the PCA, every sample lies close to the other sample counted by the same method. 
 
-5.How do different quantification methods affect the results?
+**5.How do different quantification methods affect the results?**
 
 The method affects the results more than the treatment does.
 The same samples end up in different places in the PCA and featureCounts gives
 fewer counts and fewer expressed genes than the provided data.
 
-6.What  can you conclude about the quality and consistency of the data?
+**6.What  can you conclude about the quality and consistency of the data?**
 
 All correlations are high (about 0.96–1).
 The untreated samples are separated from the dexamethasone samples in all three methods.
@@ -352,9 +352,8 @@ nrow(upregulated)
 nrow(downregulated)
 ```
 
-DEG criteria
 A gene is a DEG if its adjusted p-value is below 0.05 and it changes at least 2-fold. 
-I use the adjusted p-value because about 39,000 genes are tested at once.
+I use the adjusted p-value because about 19,000 genes are tested at once.
 439 genes go up and 353 genes go down with dexamethasone.
 
 ```{r log2fc-distribution, warning=FALSE}
@@ -367,7 +366,6 @@ ggplot(dex_table, aes(log2FoldChange)) +
        x = "log2 fold change", y = "Number of genes")
 ```
 
-Distribution of log2 fold changes
 Most genes are near 0, so dexamethasone does not change them. 
 Only a few genes change at least 2-fold.
 
@@ -392,7 +390,6 @@ EnhancedVolcano(dex_table,
                 subtitle = "DESeq2, cutoffs: padj < 0.05 and |log2 fold change| > 1")
 ```
 
-Volcano plot
 Each dot is a gene. Dots on the right are genes that go up with dexamethasone, and dots on the left go down. The higher a dot is, the smaller its adjusted p-value, so the more sure we are about the change.
 
 ```{r selected-genes-heatmap}
@@ -417,10 +414,12 @@ pheatmap(heatmap_data, scale = "row", annotation_col = heatmap_annotation_dex,
          main = "Selected genes: dexamethasone vs untreated (VST counts)")
 ```
 
-Selected genes
+**Selected genes:**
+
 Selected genes are KLF15, PER1 and CRISPLD2. KLF15 changes the most, PER1 has the smallest adjusted p-value, and CRISPLD2 is the gene the article is about.
 
-Heatmap
+**Heatmap:**
+
 The three genes are low in untreated samples (blue) and high in dexamethasone samples (red).
 
 ```{r gene-boxplots}
@@ -451,10 +450,12 @@ ggplot(crispld2, aes(Status, count, fill = Status)) +
   labs(title = "CRISPLD2", y = "Normalized count")
 ```
 
-Boxplots
+**Boxplots:**
+
 All three genes have much higher counts with dexamethasone.
 
-Limitations
+**Limitations:**
+
 Only 4 samples per group.
 The donor is not used.
 Only one cell type and one time point.
@@ -524,10 +525,12 @@ dotplot(ora_down, showCategory = 10) +
   ggtitle("GO BP enrichment: downregulated genes (dexamethasone vs untreated)")
 ```
 
-GO BP enrichment, upregulated genes
+**GO BP enrichment, upregulated genes**
+
 Each dot is a GO process. Dots further right have more of our genes, bigger dots have more genes, and red dots have a smaller adjusted p-value. Upregulated genes are about the extracellular matrix and slowing cell movement.
 
-GO BP enrichment, downregulated genes
+**GO BP enrichment, downregulated genes**
+
 Downregulated genes are mostly about nervous system development, axon guidance and chemotaxis. So up and down genes are in different processes.
 
 ```{r ora-upsetplots, fig.width=10, fig.height=7}
@@ -582,7 +585,7 @@ head(hallmark_sets)
 colnames(hallmark_sets)
 ```
 
-```{r gsea-run, message=FALSE}
+```{r gsea-run, message=FALSE, warning=FALSE}
 # taking gene set names and Entrez IDs from Hallmark sets
 hallmark_term2gene <- as.data.frame(hallmark_sets[, c("gs_name", "ncbi_gene")])
 
@@ -606,6 +609,7 @@ dotplot(gsea_hallmark, showCategory = 23, split = ".sign") +
   facet_grid(. ~ .sign) +
   ggtitle("GSEA Hallmark: dexamethasone vs untreated")
 ```
+
 Each dot is a Hallmark gene set. "Activated" sets are higher with dexamethasone and "suppressed" sets are lower.
 Dots further on the right have more of their genes in the enriched part, and red dots have a smaller adjusted p-value.
 Most sets are activated. Adipogenesis, oxidative phosphorylation and TNFA signaling at the top. 
@@ -627,6 +631,22 @@ E2F targets (blue) goes below zero, so most of its genes are lower.
 fwrite(as.data.frame(gsea_hallmark), "results/GSEA_Hallmark.csv")
 ```
 
-GSEA results:
+**GSEA results:**
+
 23 Hallmark gene sets are significant. Most of them go up with dexamethasone, for example adipogenesis, oxidative phosphorylation and TNFA signaling.
 Only two go down: E2F targets and P53 pathway.
+
+**Comparison of ORA and GSEA**
+
+Some results are the same in both.
+GSEA found adipogenesis, and ORA found "fat cell differentiation" in the upregulated genes.
+Both are about fat cells. G
+
+Some results were found by only one.
+ORA found nervous system development and axon guidance in the downregulated genes.
+GSEA did not find them.
+GSEA found oxidative phosphorylation, TNFA signaling, E2F targets and P53 pathway, but they were not among the top 10 ORA terms.
+
+The results differ because ORA uses only the 792 DEGs that passed the cutoffs.
+GSEA uses all genes, so it can find small changes in many genes of one set.
+They also use different gene set collections: GO BP and Hallmark.
