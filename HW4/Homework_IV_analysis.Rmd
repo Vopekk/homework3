@@ -8,7 +8,7 @@ output: html_document
 ```{r install, eval=FALSE}
 install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2"))
 BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db", "apeglm"))
-```
+```I
 
 ```{r libs}
 library(pacman)
@@ -345,4 +345,14 @@ downregulated <- dex_table[padj < 0.05 & log2FoldChange < -1]
 
 nrow(upregulated)
 nrow(downregulated)
+```
+
+```{r log2fc-distribution, warning=FALSE}
+# distribution of log2 fold changes 
+ggplot(dex_table, aes(log2FoldChange)) +
+  geom_histogram(bins = 50) +
+  geom_vline(xintercept = c(-1, 1), linetype = "dashed") +
+  theme_bw() +
+  labs(title = "Distribution of log2 fold changes: dexamethasone vs untreated",
+       x = "log2 fold change", y = "Number of genes")
 ```
