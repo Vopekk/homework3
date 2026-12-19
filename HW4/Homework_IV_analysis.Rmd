@@ -610,3 +610,15 @@ Each dot is a Hallmark gene set. "Activated" sets are higher with dexamethasone 
 Dots further on the right have more of their genes in the enriched part, and red dots have a smaller adjusted p-value.
 Most sets are activated. Adipogenesis, oxidative phosphorylation and TNFA signaling at the top. 
 Only E2F and P53  are suppressed.
+
+```{r gsea-curves, fig.width=9, fig.height=7}
+# plotting enrichment curves of two gene sets, one positive and one negative
+gseaplot2(gsea_hallmark,
+          geneSetID = c("HALLMARK_ADIPOGENESIS", "HALLMARK_E2F_TARGETS"),
+          title = "GSEA: adipogenesis (positive) and E2F targets (negative)")
+```
+
+Genes are lined up from the most upregulated (left) to the most downregulated (right).
+The curve goes up when it meets a gene from the set. 
+Adipogenesis (red) goes up at the start, so most of its genes are higher with dexamethasone. 
+E2F targets (blue) goes below zero, so most of its genes are lower.
