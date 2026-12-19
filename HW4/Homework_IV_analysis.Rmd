@@ -479,7 +479,7 @@ length(upregulated_genes)
 length(downregulated_genes)
 length(background_genes)
 ```
-ORA gene selection and background
+
 I used the same DEGs as in part 2: adjusted p-value below 0.05 and at least a 2-fold change. That is 439 up and 353 down genes. As the background I used all 19,305 genes that DESeq2 tested, because only these genes could have become DEGs.
 
 ```{r ora-go, message=FALSE}
@@ -544,3 +544,32 @@ Each bar shows how many genes are shared by the processes joined by the dots. Th
 fwrite(as.data.frame(ora_up), "results/ORA_GO_BP_upregulated.csv")
 fwrite(as.data.frame(ora_down), "results/ORA_GO_BP_downregulated.csv")
 ```
+
+```{r gsea-ranking}
+# taking DESeq2 results without shrinking 
+dex_results_stat <- results(deseq_dex, name = "Status_Dexamethasone_vs_Untreated")
+
+# making it a table
+dex_stat_table <- as.data.table(as.data.frame(dex_results_stat), keep.rownames = TRUE)
+
+# removing genes without a statistic
+dex_stat_table <- dex_stat_table[!is.na(stat)]
+
+# taking the statistic of every gene
+ranked_genes <- dex_stat_table$stat
+
+# naming each value with its Entrez ID
+names(ranked_genes) <- dex_stat_table$rn
+
+# sorting from the most upregulated to the most downregulated gene
+ranked_genes <- sort(ranked_genes, decreasing = TRUE)
+
+# looking at the first genes and counting all genes
+head(ranked_genes)
+length(ranked_genes)
+```
+
+I ranked all genes by the DESeq2 statistic. It uses both the size of the change and how sure we are about it, so a big but unreliable change does not end up at the top. GSEA uses all genes, so I do not need to pick DEGs.
+
+
+
