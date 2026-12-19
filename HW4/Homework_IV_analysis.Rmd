@@ -8,13 +8,13 @@ output: html_document
 **1 PART**
 
 ```{r install, eval=FALSE}
-install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2", "msigdbr"))
+install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2", "msigdbr", "ggridges", "ggupset"))
 BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db", "apeglm", "EnhancedVolcano", "clusterProfiler", "enrichplot"))
 ```I
 
 ```{r libs}
 library(pacman)
-p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport, org.Hs.eg.db, apeglm, EnhancedVolcano, clusterProfiler, enrichplot, msigdbr)
+p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport, org.Hs.eg.db, apeglm, EnhancedVolcano, clusterProfiler, enrichplot, msigdbr, ggridges, ggupset)
 ```
 ```{r load-data}
 # reading the provided count matrix (rows = genes, columns = samples)
@@ -527,3 +527,12 @@ Each dot is a GO process. Dots further right have more of our genes, bigger dots
 
 GO BP enrichment, downregulated genes
 Downregulated genes are mostly about nervous system development, axon guidance and chemotaxis. So up and down genes are in different processes.
+
+```{r ora-upsetplots, fig.width=10, fig.height=7}
+upsetplot(ora_up, n = 5) + ggtitle("Upregulated genes")
+
+upsetplot(ora_down, n = 5) + ggtitle("Downregulated genes")
+```
+
+Each bar shows how many genes are shared by the processes joined by the dots. The top processes share many of the same genes, so they are really just a few groups. Up genes: extracellular matrix and cell movement. Down genes: nervous system development
+
