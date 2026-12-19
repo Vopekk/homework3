@@ -29,4 +29,9 @@ logs/
 *.err
 *.log
 log.txt
+
+
+#Homework4
 HW4/data/
+!HW4/results
+
