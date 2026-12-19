@@ -405,3 +405,31 @@ heatmap_annotation_dex <- data.frame(Status = dex_samples$Status,
 pheatmap(heatmap_data, scale = "row", annotation_col = heatmap_annotation_dex,
          main = "Selected genes: dexamethasone vs untreated (VST counts)")
 ```
+
+```{r gene-boxplots}
+
+klf15 <- plotCounts(deseq_dex, gene = chosen_table[gene_name == "KLF15", rn],
+                    intgroup = "Status", returnData = TRUE)
+per1 <- plotCounts(deseq_dex, gene = chosen_table[gene_name == "PER1", rn],
+                   intgroup = "Status", returnData = TRUE)
+crispld2 <- plotCounts(deseq_dex, gene = chosen_table[gene_name == "CRISPLD2", rn],
+                       intgroup = "Status", returnData = TRUE)
+
+ggplot(klf15, aes(Status, count, fill = Status)) +
+  geom_boxplot() +
+  theme_bw() +
+  theme(legend.position = "none") +
+  labs(title = "KLF15", y = "Normalized count")
+
+ggplot(per1, aes(Status, count, fill = Status)) +
+  geom_boxplot() +
+  theme_bw() +
+  theme(legend.position = "none") +
+  labs(title = "PER1", y = "Normalized count")
+
+ggplot(crispld2, aes(Status, count, fill = Status)) +
+  geom_boxplot() +
+  theme_bw() +
+  theme(legend.position = "none") +
+  labs(title = "CRISPLD2", y = "Normalized count")
+```
