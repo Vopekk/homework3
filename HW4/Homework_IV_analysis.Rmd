@@ -7,12 +7,12 @@ output: html_document
 
 ```{r install, eval=FALSE}
 install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2"))
-BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db"))
+BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db", "apeglm"))
 ```
 
 ```{r libs}
 library(pacman)
-p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport, org.Hs.eg.db)
+p_load(data.table, dplyr, ggplot2, DESeq2, pheatmap, GEOquery, tximport, org.Hs.eg.db, apeglm)
 ```
 ```{r load-data}
 # reading the provided count matrix (rows = genes, columns = samples)
@@ -307,3 +307,42 @@ fewer counts and fewer expressed genes than the provided data.
 
 All correlations are high (about 0.96–1).
 The untreated samples are separated from the dexamethasone samples in all three methods.
+
+
+**2 PART**
+
+```{r dex-subset}
+# keeping only the untreated and dexamethasone samples
+# %in% - is the value one of these
+dex_samples <- sampleinfo[Status %in% c("Untreated", "Dexamethasone")]
+dex_counts <- counts[, dex_samples$SampleName]
+```
+
+```{r dex-deseq, message=FALSE}
+# DESeq object
+deseq_dex <- DESeqDataSetFromMatrix(countData = dex_counts,
+                                    colData = dex_samples,
+                                    design = ~ Status)
+
+# untreated is the reference (control), so the result is dexamethasone vs untreated
+deseq_dex$Status <- relevel(factor(deseq_dex$Status), ref = "Untreated")
+
+# running the analysis
+deseq_dex <- DESeq(deseq_dex)
+resultsNames(deseq_dex)
+```
+
+```{r dex-results}
+# dexamethasone vs untreated; lfcShrink - correcting the log2 fold change of weakly expressed genes
+dex_results <- lfcShrink(deseq_dex, coef = "Status_Dexamethasone_vs_Untreated")
+
+# making it a table 
+dex_table <- as.data.table(as.data.frame(dex_results), keep.rownames = TRUE)
+
+# DEG criteria: adjusted p-value < 0.05 and at least a 2-fold change
+upregulated <- dex_table[padj < 0.05 & log2FoldChange > 1]
+downregulated <- dex_table[padj < 0.05 & log2FoldChange < -1]
+
+nrow(upregulated)
+nrow(downregulated)
+```
