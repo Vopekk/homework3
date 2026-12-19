@@ -5,6 +5,8 @@ date: "2026-12-18"
 output: html_document
 ---
 
+**1 PART**
+
 ```{r install, eval=FALSE}
 install.packages(c("BiocManager", "pacman", "pheatmap", "data.table", "dplyr", "ggplot2"))
 BiocManager::install(c("DESeq2", "apeglm", "GEOquery", "tximport", "org.Hs.eg.db", "apeglm", "EnhancedVolcano"))
@@ -376,4 +378,30 @@ EnhancedVolcano(dex_table,
                 FCcutoff = 1,                      
                 title = "Dexamethasone vs untreated",
                 subtitle = "DESeq2, cutoffs: padj < 0.05 and |log2 fold change| > 1")
+```
+#```{r check-article-genes}
+# genes named in the article:
+#dex_table[gene_name %in% c("DUSP1", "KLF15", "PER1", "TSC22D3", "C7", "CCDC69", "CRISPLD2"),
+ #         .(gene_name, log2FoldChange, padj)]
+#```
+```{r selected-genes-heatmap}
+# the 3 chosen genes
+chosen_genes <- c("KLF15", "PER1", "CRISPLD2")
+
+# normalized (VST) counts of the 8 samples
+vst_dex <- vst(deseq_dex)
+vst_dex_table <- as.data.frame(assay(vst_dex))
+
+# rows of dex_table for the chosen genes (to get their Entrez IDs)
+chosen_table <- dex_table[gene_name %in% chosen_genes]
+
+# keeping only the chosen genes and writing the gene names as row names
+heatmap_data <- vst_dex_table[chosen_table$rn, ]
+rownames(heatmap_data) <- chosen_table$gene_name
+
+heatmap_annotation_dex <- data.frame(Status = dex_samples$Status,
+                                     row.names = dex_samples$SampleName)
+
+pheatmap(heatmap_data, scale = "row", annotation_col = heatmap_annotation_dex,
+         main = "Selected genes: dexamethasone vs untreated (VST counts)")
 ```
