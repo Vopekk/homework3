@@ -601,3 +601,12 @@ nrow(as.data.frame(gsea_hallmark))
 as.data.frame(gsea_hallmark)[, c("ID", "NES", "p.adjust")]
 ```
 
+```{r gsea-dotplot, fig.width=9, fig.height=9}
+dotplot(gsea_hallmark, showCategory = 23, split = ".sign") +
+  facet_grid(. ~ .sign) +
+  ggtitle("GSEA Hallmark: dexamethasone vs untreated")
+```
+Each dot is a Hallmark gene set. "Activated" sets are higher with dexamethasone and "suppressed" sets are lower.
+Dots further on the right have more of their genes in the enriched part, and red dots have a smaller adjusted p-value.
+Most sets are activated. Adipogenesis, oxidative phosphorylation and TNFA signaling at the top. 
+Only E2F and P53  are suppressed.
