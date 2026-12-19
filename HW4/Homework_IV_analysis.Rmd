@@ -622,3 +622,11 @@ Genes are lined up from the most upregulated (left) to the most downregulated (r
 The curve goes up when it meets a gene from the set. 
 Adipogenesis (red) goes up at the start, so most of its genes are higher with dexamethasone. 
 E2F targets (blue) goes below zero, so most of its genes are lower.
+
+```{r save-gsea-table}
+fwrite(as.data.frame(gsea_hallmark), "results/GSEA_Hallmark.csv")
+```
+
+GSEA results:
+23 Hallmark gene sets are significant. Most of them go up with dexamethasone, for example adipogenesis, oxidative phosphorylation and TNFA signaling.
+Only two go down: E2F targets and P53 pathway.
